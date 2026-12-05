@@ -1,18 +1,10 @@
-#!/usr/bin/env python3
 """
-Крутящиеся большие куриные яйца на всю консоль.
-
-Запуск:   python eggs.py
-Выход:    Ctrl+C
-
 Параметры:
   --cols N   сколько яиц по горизонтали (по умолчанию подбирается под окно)
   --rows N   сколько яиц по вертикали
   --fps N    ограничение кадров в секунду (по умолчанию 30)
   --clean    без крапинок на скорлупе
 
-Нужен терминал с поддержкой truecolor (Windows Terminal, iTerm2, GNOME Terminal,
-Kitty, VS Code и т.п.). Только стандартная библиотека Python 3.
 """
 import argparse
 import math
@@ -24,7 +16,6 @@ import time
 
 BG = (20, 17, 26)
 
-# Цвета скорлупы: белое, кремовое, светло-коричневое, коричневое
 PALETTE = [
     (250, 244, 230),
     (240, 219, 186),
@@ -34,16 +25,13 @@ PALETTE = [
     (214, 163, 112),
 ]
 
-# Яйцо = две половинки эллипсоида с общим экватором:
-# тупой низ (b = 0.80) и более вытянутый острый верх (b = 1.12).
 A_AX = 0.76
 B_TOP = 1.12
 B_BOT = 0.80
-Y_SPLIT = -0.16          # высота экватора, чтобы центр яйца был в (0, 0, 0)
-R_BOUND = 0.96           # радиус описанной окружности
+Y_SPLIT = -0.16     
+R_BOUND = 0.96         
 HALVES = ((A_AX, B_TOP, Y_SPLIT, 1), (A_AX, B_BOT, Y_SPLIT, -1))
 
-# Свет: сверху-слева-спереди. Камера смотрит вдоль +z, зритель в -z.
 _L = (-0.45, 0.55, -0.70)
 _n = math.sqrt(sum(c * c for c in _L))
 LX, LY, LZ = (c / _n for c in _L)
@@ -52,7 +40,6 @@ _n = math.sqrt(sum(c * c for c in _H))
 HX, HY, HZ = (c / _n for c in _H)
 
 
-# ---------- матрицы ----------
 
 def rot_y(a):
     c, s = math.cos(a), math.sin(a)
@@ -68,7 +55,6 @@ def mat_mul(a, b):
     return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
 
 
-# ---------- рендер одного яйца ----------
 
 def render_egg(buf, W, x0, y0, cw, ch, s, R, base, speckles):
     """Рисует одно яйцо в буфер пикселей buf (W пикселей в ширину).
@@ -78,7 +64,7 @@ def render_egg(buf, W, x0, y0, cw, ch, s, R, base, speckles):
     r0x, r0y, r0z = r0
     r1x, r1y, r1z = r1
     r2x, r2y, r2z = r2
-    dx, dy, dz = r2x, r2y, r2z          # направление луча в локальных координатах
+    dx, dy, dz = r2x, r2y, r2z         
 
     halves = []
     for a, b, yc, sgn in HALVES:
@@ -143,7 +129,7 @@ def render_egg(buf, W, x0, y0, cw, ch, s, R, base, speckles):
             ly = oy + best * dy
             lz = oz + best * dz
 
-            # нормаль: локальная -> мировая
+
             nx = lx * ia2
             ny = (ly - yc) * ib2
             nz = lz * ia2
@@ -176,10 +162,9 @@ def render_egg(buf, W, x0, y0, cw, ch, s, R, base, speckles):
             buf[row + px] = (r << 16) | (g << 8) | b
 
 
-# ---------- сцена ----------
 
 def make_layout(W, H, cols=None, rows=None):
-    target = 56   # желаемый размер ячейки в пикселях: яйца получаются большими
+    target = 56  
     nc = cols or max(1, round(W / target))
     nr = rows or max(1, round(H / target))
     cw, ch = W // nc, H // nr
@@ -190,10 +175,10 @@ def egg_params(i):
     rnd = random.Random(1000 + i * 77)
     return {
         "base": PALETTE[i % len(PALETTE)],
-        "omega": rnd.uniform(0.9, 1.7) * rnd.choice((-1, 1)),   # оборот вокруг вертикали
-        "spin": rnd.uniform(0.5, 1.4) * rnd.choice((-1, 1)),    # вращение вокруг своей оси
+        "omega": rnd.uniform(0.9, 1.7) * rnd.choice((-1, 1)),   
+        "spin": rnd.uniform(0.5, 1.4) * rnd.choice((-1, 1)),   
         "phase": rnd.uniform(0, math.tau),
-        "tilt0": rnd.uniform(1.0, 1.35),                        # наклон длинной оси
+        "tilt0": rnd.uniform(1.0, 1.35),                       
         "wob": rnd.uniform(0.15, 0.35),
         "wob_w": rnd.uniform(0.5, 1.1),
     }
@@ -217,7 +202,7 @@ def render_frame(t, W, H, cols=None, rows=None, speckles=True):
     return buf
 
 
-# ---------- вывод в терминал ----------
+
 
 _code_cache = {}
 
@@ -261,9 +246,9 @@ def main():
     ap.add_argument("--clean", action="store_true", help="без крапинок")
     args = ap.parse_args()
 
-    os.system("")  # включает ANSI-последовательности в консоли Windows
+    os.system("")  
     out = sys.stdout
-    out.write("\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J")   # альт. экран, без курсора, без автопереноса
+    out.write("\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J")  
     out.flush()
     frame_time = 1.0 / max(1.0, args.fps)
     t0 = time.perf_counter()
